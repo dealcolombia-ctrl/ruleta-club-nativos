@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0b">
+<title>Ruleta de Conexiones 2027 · Club Nativos</title>
+<style>
+  :root{--gold:#d4af37;--gold2:#f6e27a;--gold3:#a67c00;--black:#0b0b0b;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--black);color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  body{min-height:100vh;background:radial-gradient(ellipse at top,#2a2412 0%,#0b0b0b 60%);display:flex;flex-direction:column;align-items:center;padding:18px 14px 40px}
+  header{text-align:center;margin-bottom:6px}
+  .brand{letter-spacing:4px;font-size:12px;color:var(--gold);text-transform:uppercase;font-weight:700}
+  h1{margin:6px 0 4px;font-size:30px;line-height:1.1;font-weight:900;background:linear-gradient(180deg,#fff3b0,#d4af37 55%,#a67c00);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:#e8d9a0;font-size:14px;font-weight:600}
+  #hello{margin:12px 0 2px;font-size:20px;font-weight:800;color:#fff;text-align:center}
+  #hello.hidden{display:none}
+  .hint{color:#cbbd86;font-size:14px;text-align:center;margin:8px 0 14px}
+  .wheel-wrap{position:relative;width:min(88vw,380px);aspect-ratio:1/1;margin:6px auto 18px}
+  canvas#wheel{width:100%;height:100%;display:block;filter:drop-shadow(0 0 22px rgba(212,175,55,.45))}
+  .pointer{position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:18px solid transparent;border-right:18px solid transparent;border-top:34px solid #fff3b0;filter:drop-shadow(0 3px 4px rgba(0,0,0,.7));z-index:3}
+  .btn{display:block;width:min(92vw,380px);margin:0 auto;border:0;border-radius:18px;padding:20px 18px;font-size:24px;font-weight:900;letter-spacing:.5px;cursor:pointer;color:#1a1400;background:linear-gradient(180deg,#fff1a6 0%,#d4af37 50%,#a67c00 100%);box-shadow:0 6px 0 #6b4f00,0 10px 30px rgba(212,175,55,.35);transition:transform .1s}
+  .btn:active{transform:translateY(4px);box-shadow:0 2px 0 #6b4f00}
+  .btn:disabled{opacity:.6;cursor:default}
+  .card{width:min(94vw,420px);margin:18px auto 0;border-radius:22px;padding:22px 18px 20px;background:linear-gradient(160deg,#fff4c2 0%,#f1d67a 45%,#d4af37 100%);color:#1a1400;box-shadow:0 12px 40px rgba(212,175,55,.35);text-align:center;animation:pop .45s ease}
+  .card.hidden{display:none}
+  @keyframes pop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
+  .lbl{font-size:14px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#4a3800}
+  .mesa{font-size:64px;line-height:1.05;font-weight:900;margin:4px 0 14px;color:#0b0b0b;text-shadow:0 2px 0 rgba(255,255,255,.35)}
+  .reto-box{background:rgba(11,11,11,.92);color:#fff;border-radius:16px;padding:16px 14px;text-align:left;border:2px solid #1a1400}
+  .reto-lbl{color:var(--gold2);font-size:13px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase}
+  .reto-title{font-size:24px;font-weight:900;color:#f6e27a;margin:6px 0 6px}
+  .reto-text{font-size:18px;line-height:1.4;color:#fff}
+  .btn2{display:block;width:100%;margin-top:16px;border:3px solid #1a1400;border-radius:14px;padding:14px;font-size:19px;font-weight:900;background:#0b0b0b;color:#f6e27a;cursor:pointer}
+  .link-spin{display:inline-block;margin-top:14px;color:#3a2c00;font-size:15px;font-weight:700;text-decoration:underline;background:none;border:0;cursor:pointer}
+  canvas#confetti{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:10}
+  footer{margin-top:26px;color:#8c7d45;font-size:12px;text-align:center}
+@keyframes pulseCap{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(245,208,97,.55)}50%{transform:scale(1.02);box-shadow:0 0 22px 2px rgba(245,208,97,.45)}}
+.capture-tip{margin:16px 0 16px;padding:14px 16px;border-radius:14px;background:linear-gradient(135deg,#ffe27a,#e5b324);border:2px solid #fff3c4;color:#111;text-align:center;animation:pulseCap 2.2s ease-in-out infinite}
+.capture-tip-title{font-size:16px;font-weight:900;letter-spacing:.4px;line-height:1.2}
+.capture-tip-sub{font-size:13px;font-weight:600;margin-top:4px;opacity:.9}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Club Nativos</div>
+  <h1>Ruleta de Conexiones 2027</h1>
+  <div class="sub">Último Viernes de Negocios del Año · Club Nativos</div>
+</header>
+<div id="hello" class="hidden"></div>
+<p class="hint">Gira la ruleta y descubre tu mesa y tu reto de 2 minutos 🎯</p>
+
+<div class="wheel-wrap">
+  <div class="pointer"></div>
+  <canvas id="wheel" width="760" height="760"></canvas>
+</div>
+<button class="btn" id="btnSpin">Girar la ruleta</button>
+
+<div class="card hidden" id="result">
+  <div class="lbl">Tu mesa asignada</div>
+  <div class="mesa" id="mesaOut">Mesa 1</div>
+  <div class="reto-box">
+    <div class="reto-lbl">Tu reto de 2 minutos</div>
+    <div class="reto-title" id="retoTitle"></div>
+    <div class="reto-text" id="retoText"></div>
+  </div>
+  <div class="capture-tip"><div class="capture-tip-title">📸 ¡TÓMALE CAPTURA AHORA!</div><div class="capture-tip-sub">Guarda tu mesa y tu reto para que no se te pierdan</div></div>
+  <button class="btn2" id="btnOther">Otro reto</button>
+  <button class="link-spin" id="btnAgain">Volver a girar</button>
+</div>
+<canvas id="confetti"></canvas>
+<footer>Club Nativos · Conexiones que se convierten en negocios 🥂</footer>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(id){ return document.getElementById(id); };
+  var MESAS = ['Mesa 1', 'Mesa 2', 'Mesa 3', 'Mesa 4'];
+  var RETOS = [
+    {t:'Pitch de 30 segundos', d:'Vende lo que haces en 30 segundos a tu mesa sin decir tu cargo, solo el problema que resuelves.'},
+    {t:'Trueque express', d:'Encuentra a alguien en tu mesa con quien puedas hacer un intercambio de servicios, recomendación o alianza en enero.'},
+    {t:'El contacto de oro', d:'Pregúntale a la persona a tu derecha qué cliente necesita en 2027 y preséntale a alguien que conozcas (o dale una idea concreta).'},
+    {t:'Cazador de WhatsApps', d:'Intercambia WhatsApp con 2 personas de tu mesa que todavía no conocías y guárdalas con su negocio en el nombre.'},
+    {t:'Consejo de millón', d:'Cuéntale a tu mesa tu mayor reto de ventas hoy y recibe 1 consejo rápido de cada persona.'},
+    {t:'Historia relámpago', d:'En 1 minuto, cuenta tu mejor venta o el mayor aprendizaje que te dejó 2026.'},
+    {t:'Selfie de futuros socios', d:'Tómate una foto con 2 personas de tu mesa con las que te gustaría hacer negocios en 2027 (y si quieren, la suben etiquetando a Club Nativos).'},
+    {t:'Oferta de la noche', d:'Lanza en tu mesa una oferta especial o beneficio que solo exista hoy para quienes están sentados contigo.'},
+    {t:'La pregunta secreta', d:'Pregúntale a alguien de tu mesa cuál fue el error más caro de su negocio en 2026 y qué haría distinto hoy.'},
+    {t:'Socio en 60 segundos', d:'Haz pareja con la persona a tu izquierda e inventen juntos en 1 minuto un servicio combinando ambos negocios.'},
+    {t:'Recomendación en vivo', d:'Piensa en 1 cliente, proveedor o amigo que le serviría a alguien de tu mesa y conéctalos hoy por WhatsApp.'},
+    {t:'Tu meta 2027 en voz alta', d:'Di en 1 frase tu meta más ambiciosa para 2027 y elige a alguien de tu mesa para que te pregunte en enero cómo vas.'},
+    {t:'Consejo para vender más', d:'Escucha a alguien de tu mesa explicar su negocio y dale 1 idea concreta para cobrar mejor o vender más rápido.'},
+    {t:'Conexión en Instagram', d:'Sigue en Instagram a 2 personas nuevas de tu mesa y reacciona o comenta algo de su negocio hoy mismo.'},
+    {t:'Café agendado', d:'Agenda en tu celular un café o llamada de 15 minutos en enero con 1 persona de tu mesa con la que veas sinergia.'}
+  ];
+  var COLORS = [
+    {bg:'#d4af37', fg:'#0b0b0b'},
+    {bg:'#141414', fg:'#f6e27a'},
+    {bg:'#f6e27a', fg:'#0b0b0b'},
+    {bg:'#2a2a2a', fg:'#f6e27a'}
+  ];
+  var STORE_KEY = 'cn_ruleta_mesa_dic18';
+  var SEG = Math.PI / 2;
+  var rotation = 0, spinning = false, currentMesa = -1, currentReto = -1;
+
+  // ---------- Saludo ----------
+  function isPlaceholder(s){ return /\{\{|\}\}|\{%|%\}/.test(s) || /^(undefined|null|nombre|name)$/i.test(s); }
+  (function greet(){
+    var n = '';
+    try { n = (new URLSearchParams(location.search).get('n') || ''); } catch(e){}
+    n = n.replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim().slice(0,40);
+    if (n && !isPlaceholder(n)) {
+      var first = n;
+      first = first.charAt(0).toUpperCase() + first.slice(1);
+      var h = $('hello'); h.textContent = '¡Bienvenido, ' + first + '!'; h.classList.remove('hidden');
+    }
+  })();
+
+  // ---------- Ruleta ----------
+  var cv = $('wheel'), ctx = cv.getContext('2d');
+  function drawWheel(){
+    var W = cv.width, H = cv.height, cx = W/2, cy = H/2, R = W/2 - 22;
+    ctx.clearRect(0,0,W,H);
+    // aro dorado
+    ctx.beginPath(); ctx.arc(cx,cy,R+18,0,Math.PI*2);
+    var g = ctx.createLinearGradient(0,0,W,H); g.addColorStop(0,'#fff1a6'); g.addColorStop(.5,'#d4af37'); g.addColorStop(1,'#8a6600');
+    ctx.fillStyle = g; ctx.fill();
+    ctx.save(); ctx.translate(cx,cy); ctx.rotate(rotation);
+    for (var i=0;i<4;i++){
+      // segmento i centrado en -PI/2 + i*SEG cuando rotation = 0
+      var start = -Math.PI/2 - SEG/2 + i*SEG, end = start + SEG;
+      ctx.beginPath(); ctx.moveTo(0,0); ctx.arc(0,0,R,start,end); ctx.closePath();
+      ctx.fillStyle = COLORS[i].bg; ctx.fill();
+      ctx.lineWidth = 6; ctx.strokeStyle = '#d4af37'; ctx.stroke();
+      // texto
+      ctx.save(); ctx.rotate(start + SEG/2);
+      ctx.fillStyle = COLORS[i].fg; ctx.font = '900 64px -apple-system, Segoe UI, Roboto, Arial, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(MESAS[i], R*0.62, 0);
+      ctx.restore();
+    }
+    // centro
+    ctx.beginPath(); ctx.arc(0,0,R*0.2,0,Math.PI*2); ctx.fillStyle='#0b0b0b'; ctx.fill();
+    ctx.lineWidth=6; ctx.strokeStyle='#f6e27a'; ctx.stroke();
+    ctx.fillStyle='#f6e27a'; ctx.font='900 34px -apple-system, Segoe UI, Roboto, Arial, sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('CN',0,2);
+    ctx.restore();
+    // clavos
+    for (var k=0;k<12;k++){
+      var a = k*Math.PI/6; ctx.beginPath(); ctx.arc(cx+Math.cos(a)*(R+9), cy+Math.sin(a)*(R+9), 5, 0, Math.PI*2);
+      ctx.fillStyle = k%2 ? '#fff' : '#0b0b0b'; ctx.fill();
+    }
+  }
+
+  function easeOut(t){ return 1 - Math.pow(1 - t, 4); }
+
+  function randInt(n){ return Math.floor(Math.random()*n); }
+
+  function pickReto(exclude){
+    if (RETOS.length < 2) return 0;
+    var r; do { r = randInt(RETOS.length); } while (r === exclude);
+    return r;
+  }
+
+  var visitorName = '';
+  try { var qn = (new URLSearchParams(location.search).get('n') || '').trim(); if (qn && !isPlaceholder(qn)) visitorName = qn; } catch(e){}
+
+  function secureRandInt(n){
+    try {
+      if (window.crypto && window.crypto.getRandomValues) {
+        var a = new Uint32Array(1); window.crypto.getRandomValues(a);
+        return a[0] % n;
+      }
+    } catch(e){}
+    return Math.floor(Math.random() * n);
+  }
+  var retoDeck = [];
+  function nextLocalReto(excludeIdx){
+    if (!retoDeck.length) {
+      for (var i=0;i<RETOS.length;i++) retoDeck.push(i);
+      for (var i=retoDeck.length-1;i>0;i--){
+        var j = secureRandInt(i+1), tmp = retoDeck[i]; retoDeck[i] = retoDeck[j]; retoDeck[j] = tmp;
+      }
+      if (excludeIdx >= 0 && retoDeck.length > 1 && retoDeck[0] === excludeIdx) {
+        var k = 1 + secureRandInt(retoDeck.length - 1), tmp2 = retoDeck[0]; retoDeck[0] = retoDeck[k]; retoDeck[k] = tmp2;
+      }
+    }
+    var idx = retoDeck.shift();
+    return {id: idx+1, title: RETOS[idx].t, text: RETOS[idx].d};
+  }
+  function localSpin(){
+    var t = secureRandInt(4);
+    var ch = nextLocalReto(-1);
+    return {table: t+1, tableName: MESAS[t], challenge: ch};
+  }
+
+  function spin(){
+    if (spinning) return;
+    spinning = true; $('btnSpin').disabled = true;
+    $('result').classList.add('hidden');
+    var res = localSpin();
+    var target = Math.max(0, Math.min(3, (parseInt(res.table, 10) || 1) - 1));
+    animateTo(target, res);
+  }
+
+  function animateTo(target, res){
+    // rotación final tal que el centro del segmento target quede arriba (puntero en -PI/2):
+    // el centro del segmento i está en -PI/2 + i*SEG + rotation => rotation ≡ -i*SEG (mod 2PI)
+    var base = -target * SEG;
+    var jitter = (Math.random() - 0.5) * SEG * 0.6;
+    var current = rotation % (Math.PI*2);
+    var delta = (base + jitter - current) % (Math.PI*2); if (delta < 0) delta += Math.PI*2;
+    var total = Math.PI*2*6 + delta;
+    var from = rotation, dur = 4800, t0 = performance.now();
+    function frame(now){
+      var t = Math.min(1, (now - t0)/dur);
+      rotation = from + total * easeOut(t);
+      drawWheel();
+      if (t < 1) { requestAnimationFrame(frame); }
+      else { rotation = from + total; drawWheel(); spinning = false; $('btnSpin').disabled = false; finish(target, res); }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function showChallenge(ch){
+    currentReto = ch.id;
+    $('retoTitle').textContent = ch.title;
+    $('retoText').textContent = ch.text;
+  }
+  function finish(mesa, res){
+    currentMesa = mesa;
+    $('mesaOut').textContent = MESAS[mesa];
+    showChallenge(res.challenge);
+    $('result').classList.remove('hidden');
+    try { localStorage.setItem(STORE_KEY, String(mesa)); } catch(e){}
+    confettiBurst();
+    try { if (navigator.vibrate) navigator.vibrate([80,40,120]); } catch(e){}
+    setTimeout(function(){ $('result').scrollIntoView({behavior:'smooth', block:'start'}); }, 150);
+  }
+
+  $('btnSpin').addEventListener('click', spin);
+  var otherBusy = false;
+  $('btnOther').addEventListener('click', function(){
+    if (otherBusy || currentMesa < 0) return;
+    otherBusy = true; $('btnOther').disabled = true;
+    showChallenge(nextLocalReto(currentReto - 1));
+    otherBusy = false; $('btnOther').disabled = false;
+  });
+  $('btnAgain').addEventListener('click', function(){ $('result').classList.add('hidden'); window.scrollTo({top:0, behavior:'smooth'}); spin(); });
+
+  // ---------- Confeti ----------
+  var cc = $('confetti'), cx2 = cc.getContext('2d'), parts = [], rafC = null;
+  function sizeC(){ cc.width = window.innerWidth * (window.devicePixelRatio||1); cc.height = window.innerHeight * (window.devicePixelRatio||1); }
+  sizeC(); window.addEventListener('resize', sizeC);
+  var CONF_COLORS = ['#f6e27a','#d4af37','#ffffff','#a67c00','#fff1a6'];
+  function confettiBurst(){
+    var dpr = window.devicePixelRatio||1;
+    for (var i=0;i<160;i++){
+      parts.push({x: cc.width/2 + (Math.random()-0.5)*cc.width*0.4, y: cc.height*0.35,
+        vx:(Math.random()-0.5)*14*dpr, vy:(-Math.random()*14-4)*dpr, g:0.35*dpr,
+        s:(6+Math.random()*8)*dpr, r:Math.random()*Math.PI, vr:(Math.random()-0.5)*0.3,
+        c:CONF_COLORS[randInt(CONF_COLORS.length)], life: 160 + Math.random()*60});
+    }
+    if (!rafC) rafC = requestAnimationFrame(confettiFrame);
+  }
+  function confettiFrame(){
+    cx2.clearRect(0,0,cc.width,cc.height);
+    for (var i=0;i<parts.length;i++){
+      var p = parts[i]; p.vy += p.g; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life--;
+      cx2.save(); cx2.translate(p.x,p.y); cx2.rotate(p.r); cx2.fillStyle = p.c;
+      cx2.fillRect(-p.s/2,-p.s/2,p.s,p.s*0.6); cx2.restore();
+    }
+    parts = parts.filter(function(p){ return p.life > 0 && p.y < cc.height + 50; });
+    if (parts.length) rafC = requestAnimationFrame(confettiFrame); else { rafC = null; cx2.clearRect(0,0,cc.width,cc.height); }
+  }
+
+  drawWheel();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ if (!spinning) drawWheel(); });
+})();
+</script>
+</body>
+</html>
