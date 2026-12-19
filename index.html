@@ -197,13 +197,44 @@
     return {table: t+1, tableName: MESAS[t], challenge: ch};
   }
 
+  // Contador compartido atomico (Fly.io HTTPS + CORS) para balanceo exacto 5-1-2-3-4
+  var TABLE_ORDER = [4, 0, 1, 2, 3]; // Empieza por Mesa 5 para nivelarla primero
+  function balancedSpin(){
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function(){ try { ctrl.abort(); } catch(e){} }, 2500) : null;
+    return fetch('https://abacus.jasoncameron.dev/hit/clubnativos-dic18-live/spin', {
+      method: 'GET',
+      cache: 'no-store',
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function(r){
+      if (timer) clearTimeout(timer);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function(d){
+      var n = parseInt(d && d.value, 10);
+      if (!n || n < 1) throw new Error('bad counter');
+      var idx = TABLE_ORDER[(n - 1) % MESAS.length];
+      var round = Math.floor((n - 1) / MESAS.length);
+      var retoIdx = (round + idx * 3) % RETOS.length;
+      return {
+        table: idx + 1,
+        tableName: MESAS[idx],
+        challenge: {id: retoIdx + 1, title: RETOS[retoIdx].t, text: RETOS[retoIdx].d}
+      };
+    }).catch(function(){
+      if (timer) clearTimeout(timer);
+      return localSpin();
+    });
+  }
+
   function spin(){
     if (spinning) return;
     spinning = true; $('btnSpin').disabled = true;
     $('result').classList.add('hidden');
-    var res = localSpin();
-    var target = Math.max(0, Math.min(MESAS.length - 1, (parseInt(res.table, 10) || 1) - 1));
-    animateTo(target, res);
+    balancedSpin().then(function(res){
+      var target = Math.max(0, Math.min(MESAS.length - 1, (parseInt(res.table, 10) || 1) - 1));
+      animateTo(target, res);
+    });
   }
 
   function animateTo(target, res){
